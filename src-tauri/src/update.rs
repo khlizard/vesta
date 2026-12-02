@@ -15,8 +15,13 @@ pub const REPO_URL: &str = "https://github.com/khlizard/vesta";
 static READY: Mutex<Option<(UpdateManager, VelopackAsset)>> = Mutex::new(None);
 
 /// Velopack's install / update / uninstall hooks. Must run first in the process (it may exit).
+///
+/// A downloaded update is not applied at startup (Velopack's default): a second start such as
+/// `vesta.exe <folder>` would apply it and stop the running window before it saved. The running
+/// app applies it on exit or from the button; one left over from an earlier run is found by
+/// `check_and_download` (`get_update_pending_restart`). Spec: docs/spec/update.md
 pub fn startup() {
-    VelopackApp::build().run();
+    VelopackApp::build().set_auto_apply_on_startup(false).run();
 }
 
 /// None when the app was not installed by Velopack (e.g. `npm run tauri dev`).

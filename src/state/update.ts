@@ -33,7 +33,7 @@ export function startUpdateChecks() {
 
 /** `System.Update`: saves tabs and settings, then applies the update and restarts. */
 export async function restartForUpdate() {
-  if (!getState().updateReady || !mayClose()) return;
+  if (!getState().updateReady || !(await mayClose())) return;
   await flushState();
   try {
     await backend.updateRestart();

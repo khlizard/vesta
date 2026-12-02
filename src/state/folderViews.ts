@@ -1,11 +1,11 @@
 // Per-folder view settings with parent inheritance and expiry.
 // Spec: docs/spec/listing.md「フォルダごとの表示設定」
 
-import { backend } from "../api/backend";
 import { saveLater } from "../model/pacing";
 import { normPath } from "../model/paths";
 import { DEFAULT_VIEW, type ViewSettings } from "./store";
-import { saveFailed, setAsideBadState } from "./log";
+import { setAsideBadState } from "./log";
+import { readStateFile, writeStateFile } from "./stateFile";
 
 /** Saved settings over the defaults, keeping only known fields (older files also stored column widths). */
 function viewOf(saved: Partial<ViewSettings>): ViewSettings {
@@ -61,7 +61,7 @@ export function rememberView(location: string, view: ViewSettings) {
 }
 
 export async function loadViews() {
-  const raw = await backend.readState("folders").catch(() => null);
+  const raw = await readStateFile("folders", "フォルダごとの表示設定");
   if (!raw) return;
   try {
     const obj = JSON.parse(raw) as Record<string, Saved>;
@@ -77,9 +77,7 @@ export async function loadViews() {
   }
 }
 
-const save = saveLater(2000, () =>
-  backend.writeState("folders", JSON.stringify(Object.fromEntries(views))).catch(saveFailed("folders.json")),
-);
+const save = saveLater(2000, () => writeStateFile("folders", JSON.stringify(Object.fromEntries(views))));
 
 /** Writes folders.json now (before the window closes). */
 export const saveViews = save.now;

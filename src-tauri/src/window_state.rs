@@ -202,10 +202,12 @@ pub fn placement(window: &tauri::WebviewWindow) -> Result<Placement, String> {
     capture(com::hwnd_of(window)?)
 }
 
-/// Applies the stored placement to the (hidden) window. Every failure is ignored.
-pub fn restore(window: &tauri::WebviewWindow, session_json: Option<&str>) {
+/// Applies the stored placement to the (hidden) window. Every failure is ignored. Returns
+/// whether it was maximized: the caller maximizes when it shows the window (a hidden window that
+/// is maximized shows at once).
+pub fn restore(window: &tauri::WebviewWindow, session_json: Option<&str>) -> bool {
     let Ok(hwnd) = com::hwnd_of(window) else {
-        return;
+        return false;
     };
     let Some(p) = session_json.and_then(parse) else {
         // First start (or an unreadable session): the default size, on the primary screen.
@@ -216,7 +218,7 @@ pub fn restore(window: &tauri::WebviewWindow, session_json: Option<&str>) {
             let now = to_rect(&r);
             set_rect(hwnd, centered((now.width, now.height), work));
         }
-        return;
+        return false;
     };
     let rect = fit(
         Rect {
@@ -228,9 +230,7 @@ pub fn restore(window: &tauri::WebviewWindow, session_json: Option<&str>) {
         &work_areas(),
     );
     set_rect(hwnd, rect);
-    if p.maximized {
-        let _ = window.maximize();
-    }
+    p.maximized
 }
 
 #[cfg(test)]

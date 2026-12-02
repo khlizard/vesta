@@ -68,7 +68,7 @@ async function watchWindow() {
   // The window is destroyed after this handler returns, unless the close is cancelled.
   await win
     .onCloseRequested(async (event) => {
-      if (!mayClose()) {
+      if (!(await mayClose())) {
         event.preventDefault();
         return;
       }

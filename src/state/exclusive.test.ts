@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../api/backend", () => ({ backend: {} }));
+
 import { OPEN_GATE } from "../model/gate";
 import { exclusive, mayClose } from "./exclusive";
 import { getState, setState } from "./store";
@@ -56,17 +59,30 @@ describe("exclusive", () => {
 });
 
 describe("mayClose", () => {
-  it("does not ask when nothing is running", () => {
-    expect(mayClose(() => false)).toBe(true);
+  const no = () => Promise.resolve(false);
+  const yes = () => Promise.resolve(true);
+
+  it("does not ask when nothing is running", async () => {
+    expect(await mayClose(no)).toBe(true);
   });
 
   it("asks while an operation runs and follows the answer", async () => {
     const running = gate();
     const work = exclusive(() => running.wait);
-    expect(mayClose(() => false)).toBe(false);
-    expect(mayClose(() => true)).toBe(true);
+    expect(await mayClose(no)).toBe(false);
+    expect(await mayClose(yes)).toBe(true);
     running.open();
     await work;
-    expect(mayClose(() => false)).toBe(true);
+    expect(await mayClose(no)).toBe(true);
+  });
+
+  it("falls back to the WebView's question when the message box cannot be shown", async () => {
+    vi.stubGlobal("window", { confirm: () => true });
+    const running = gate();
+    const work = exclusive(() => running.wait);
+    expect(await mayClose(() => Promise.reject(new Error("no window")))).toBe(true);
+    running.open();
+    await work;
+    vi.unstubAllGlobals();
   });
 });

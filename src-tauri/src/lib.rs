@@ -13,6 +13,8 @@ mod launch;
 mod listing;
 mod location;
 mod logfile;
+mod main_window;
+mod msgbox;
 mod path;
 mod shelldrop;
 mod startup;
@@ -173,6 +175,12 @@ fn expand_env(text: String) -> String {
     location::expand_env(&text)
 }
 
+/// Asks a yes / no question in a Windows message box in front of the window ("No" by default).
+#[tauri::command]
+async fn confirm(window: WebviewWindow, text: String) -> Result<bool, String> {
+    msgbox::confirm(&window, text).await
+}
+
 /// Folders and files named on the command line of this (first) instance.
 #[tauri::command]
 fn startup_paths() -> Vec<String> {
@@ -199,7 +207,13 @@ async fn update_restart() -> Result<(), String> {
 
 pub fn run() {
     update::startup();
-    tauri::Builder::default()
+    let context = tauri::generate_context!();
+    // Before the window is made: a failure while making it must leave a record too.
+    if let Some(var) = startup::var_dir_for(&context.config().identifier) {
+        startup::install_panic_hook(var.clone());
+        logfile::set_dir(var);
+    }
+    let app = tauri::Builder::default()
         // Must be the first plugin: a second start hands its arguments over and exits.
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
             let paths = startup::paths_from_args(argv.into_iter().skip(1), std::path::Path::new(&cwd));
@@ -217,21 +231,20 @@ pub fn run() {
         })
         .setup(|app| {
             if let Ok(dir) = app.path().app_config_dir() {
-                startup::install_panic_hook(dir.join("var"));
-                logfile::set_dir(dir.join("var"));
                 location::set_avesta_dir(dir);
             }
             app.manage(watcher::Watcher::new(app.handle().clone()));
-            if let Some(window) = app.get_webview_window("main") {
-                let text = store::read_state(app.handle(), "session").ok().flatten();
-                window_state::restore(&window, text.as_deref());
-                let _ = window.show();
-                context_menu::install(&window)?;
-                dragdrop::install(&window)?;
-                // Not fatal: without it nothing can be dropped on the window, the rest works.
-                if let Err(e) = droptarget::install(&window) {
-                    logfile::line(&format!("drop target: {e}"));
-                }
+            let text = store::read_state(app.handle(), "session").ok().flatten();
+            // Tauri runs setup inside `run`, so this is where WebView2 can turn out to be missing.
+            let window = match main_window::create(app, text.as_deref()) {
+                Ok(window) => window,
+                Err(e) => startup::fatal(&e.to_string()),
+            };
+            context_menu::install(&window)?;
+            dragdrop::install(&window)?;
+            // Not fatal: without it nothing can be dropped on the window, the rest works.
+            if let Err(e) = droptarget::install(&window) {
+                logfile::line(&format!("drop target: {e}"));
             }
             Ok(())
         })
@@ -264,12 +277,16 @@ pub fn run() {
             expand_env,
             link_folder,
             startup_paths,
+            confirm,
         ])
-        .build(tauri::generate_context!())
-        .expect("error while building tauri application")
-        .run(|_app, event| {
-            if let tauri::RunEvent::Exit = event {
-                update::apply_on_exit();
-            }
-        });
+        .build(context);
+    let app = match app {
+        Ok(app) => app,
+        Err(e) => startup::fatal(&e.to_string()),
+    };
+    app.run(|_app, event| {
+        if let tauri::RunEvent::Exit = event {
+            update::apply_on_exit();
+        }
+    });
 }

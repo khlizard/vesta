@@ -1,5 +1,6 @@
 // File operations run one at a time (model/gate.ts). Spec: docs/spec/ui.md「処理中の操作」
 
+import { backend } from "../api/backend";
 import { admit, entered, left } from "../model/gate";
 import { setMessage } from "./message";
 import { getState, setState } from "./store";
@@ -36,11 +37,12 @@ export async function exclusive<T>(work: () => Promise<T>): Promise<T | undefine
 
 /**
  * True when the app may close or restart now: no copy / move / delete is running, or the user
- * agreed to stop it (an unfinished copy leaves partial files at the destination).
+ * agreed to stop it (an unfinished copy leaves partial files at the destination). The question
+ * is a Windows message box; if that cannot be shown, the WebView's own, so closing still works.
  */
-export function mayClose(ask: (message: string) => boolean = (m) => window.confirm(m)): boolean {
+export async function mayClose(ask: (message: string) => Promise<boolean> = backend.confirm): Promise<boolean> {
   if (!getState().gate.running) return true;
-  return ask(
-    "ファイルの操作（コピー・移動・削除）がまだ終わっていません。\n終了すると途中で止まります。終了しますか？",
-  );
+  const message =
+    "ファイルの操作（コピー・移動・削除）がまだ終わっていません。\n終了すると途中で止まります。終了しますか？";
+  return await ask(message).catch(() => window.confirm(message));
 }

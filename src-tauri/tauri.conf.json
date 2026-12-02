@@ -13,15 +13,17 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Vesta",
         "width": 1600,
         "height": 900,
         "visible": false,
+        "backgroundColor": "#f0f0f0",
         "dragDropEnabled": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' http://icon.localhost http://thumb.localhost data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost",
+      "csp": "default-src 'self'; img-src 'self' http://icon.localhost http://thumb.localhost data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'",
       "devCsp": null
     }
   },

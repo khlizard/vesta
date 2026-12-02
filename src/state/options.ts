@@ -1,16 +1,14 @@
 // Options (config.json). Spec: docs/spec/config.md「config.json のオプション」
 
-import { backend } from "../api/backend";
 import { scaleWidths } from "../model/fontSize";
 import { normalizeOptions } from "../model/options";
 import { saveLater } from "../model/pacing";
-import { saveFailed, setAsideBadState } from "./log";
+import { setAsideBadState } from "./log";
+import { readStateFile, writeStateFile } from "./stateFile";
 import { DEFAULT_OPTIONS, getState, setState, type Options } from "./store";
 
 /** config.json is written shortly after the last change (column drags and Ctrl+wheel change options rapidly). */
-const save = saveLater(500, () =>
-  backend.writeState("config", JSON.stringify(getState().options)).catch(saveFailed("config.json")),
-);
+const save = saveLater(500, () => writeStateFile("config", JSON.stringify(getState().options)));
 
 /** Writes config.json now (before a restart). */
 export const saveOptions = save.now;
@@ -31,7 +29,7 @@ export async function setFontSize(size: number) {
 }
 
 export async function loadOptions() {
-  const raw = await backend.readState("config").catch(() => null);
+  const raw = await readStateFile("config", "オプション");
   if (!raw) return;
   try {
     setState({ options: normalizeOptions(JSON.parse(raw), DEFAULT_OPTIONS) });

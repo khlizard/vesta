@@ -188,6 +188,8 @@ export function dispatch(e: UiEvent): void {
       setState({ paneRowSplit: e.split });
       return;
     case "pane.arrange":
+      // A popup stays where it was opened, not where its button now is: closed, as on blur.
+      closePopup();
       if (s.paneWidths || s.paneRowSplit !== null) setState({ paneWidths: null, paneRowSplit: null });
       return;
     case "pane.listWidth": {

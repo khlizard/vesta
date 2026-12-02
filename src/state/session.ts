@@ -6,10 +6,11 @@ import { saveLater, within } from "../model/pacing";
 import { buildSession, parseSession, placeholderFolder } from "../model/session";
 import * as T from "../model/tabs";
 import { getViewFor, saveViews } from "./folderViews";
-import { saveFailed, setAsideBadState } from "./log";
+import { setAsideBadState } from "./log";
 import { reloadPane } from "./loading";
 import { makeTab } from "./navigation";
 import { saveOptions } from "./options";
+import { readStateFile, writeStateFile } from "./stateFile";
 import { emptyPane, getState, setState, type PaneState } from "./store";
 
 /** The last known place of the window: from session.json at startup, then from each save. */
@@ -26,9 +27,7 @@ const saver = saveLater(1000, async () => {
   if (!sessionReady) return;
   lastWindow = (await backend.windowPlacement().catch(() => null)) ?? lastWindow;
   const s = getState();
-  await backend
-    .writeState("session", JSON.stringify(buildSession(s.tabs, s.mru, lastWindow)))
-    .catch(saveFailed("session.json"));
+  await writeStateFile("session", JSON.stringify(buildSession(s.tabs, s.mru, lastWindow)));
 });
 
 const FLUSH_LIMIT_MS = 2000;
@@ -44,7 +43,7 @@ const RESOLVE_LIMIT_MS = 3000;
 
 /** Puts back the tabs of the last run. False when there were none to restore. */
 export async function restoreSession(): Promise<boolean> {
-  const raw = await backend.readState("session").catch(() => null);
+  const raw = await readStateFile("session", "前回のタブ");
   if (!raw) return false;
   const session = parseSession(raw);
   if (!session) {

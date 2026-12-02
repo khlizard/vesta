@@ -55,8 +55,11 @@ export function listenToWindow(blockPageKeys: boolean): () => void {
     pointerDown(!!target?.closest(`[${POPUP_ATTR}]`), !!target?.closest(`[${POPUP_ANCHOR_ATTR}]`));
   };
   const onResize = () => dispatch({ type: "pane.arrange" });
-  // The WebView's own context menu never shows; panes show the Explorer menu instead.
-  const noMenu = (e: MouseEvent) => e.preventDefault();
+  // The WebView's own context menu shows only in a text box (cut, copy, paste); elsewhere the
+  // parts show their own menus (the Explorer menu in a pane, Vesta's on the bars).
+  const noMenu = (e: MouseEvent) => {
+    if (!isText(e.target instanceof Element ? e.target : null)) e.preventDefault();
+  };
 
   // Capture phase: the root sees a key before the element with the focus does.
   window.addEventListener("keydown", onKeyDown, true);
@@ -64,13 +67,14 @@ export function listenToWindow(blockPageKeys: boolean): () => void {
   window.addEventListener("pointerdown", onPointerDown, true);
   window.addEventListener("blur", windowBlur);
   window.addEventListener("resize", onResize);
-  window.addEventListener("contextmenu", noMenu);
+  // Capture phase: a part that stops the event cannot let the WebView's menu through.
+  window.addEventListener("contextmenu", noMenu, true);
   return () => {
     window.removeEventListener("resize", onResize);
     window.removeEventListener("keydown", onKeyDown, true);
     window.removeEventListener("keyup", onKeyUp, true);
     window.removeEventListener("pointerdown", onPointerDown, true);
     window.removeEventListener("blur", windowBlur);
-    window.removeEventListener("contextmenu", noMenu);
+    window.removeEventListener("contextmenu", noMenu, true);
   };
 }

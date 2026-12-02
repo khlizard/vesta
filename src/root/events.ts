@@ -61,7 +61,7 @@ export type UiEvent =
   | { type: "pane.widths"; widths: Record<string, number> }
   /** The border between the two rows was dragged: height fraction of the upper row. */
   | { type: "pane.rowSplit"; split: number }
-  /** The window was resized (sent by the root's own listener): the panes are arranged evenly again. */
+  /** The window was resized (sent by the root's own listener): the panes are arranged evenly again and a popup closes. */
   | { type: "pane.arrange" }
   /** The list of pane `id` now has this client width (px). */
   | { type: "pane.listWidth"; id: string; width: number | null }

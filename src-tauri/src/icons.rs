@@ -310,9 +310,12 @@ pub fn thumb_response(req: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     ok_png(&png)
 }
 
+/// No image (yet). `no-store`: WebView2 also caches error responses, and an icon that was not
+/// ready once (an image the Shell is still preparing) would then stay missing for that URL.
 pub fn not_found() -> Response<Vec<u8>> {
     Response::builder()
         .status(404)
+        .header("Cache-Control", "no-store")
         .body(Vec::new())
         .expect("static response")
 }
@@ -390,7 +393,9 @@ mod tests {
         assert_ne!(icon_key(&dir, 16, "d:1"), icon_key(&dir, 16, "f:1"));
         assert_ne!(icon_key(&dir, 16, "d:1"), icon_key(&dir, 16, "d:2"));
 
-        assert_eq!(icon_response(&req("icon", "C:\\no\\such\\file.txt", 16)).status(), 404);
+        let missing = icon_response(&req("icon", "C:\\no\\such\\file.txt", 16));
+        assert_eq!(missing.status(), 404);
+        assert_eq!(missing.headers()["Cache-Control"], "no-store");
         let t = thumb_response(&req("thumb", &f1.to_string_lossy(), 96));
         assert!(is_png(&t));
     }

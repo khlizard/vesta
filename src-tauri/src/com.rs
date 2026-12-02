@@ -14,7 +14,7 @@
 //! | `sta-op` x1 (`op_pool`) | file operations and undo (`fileops`), including the Recycle Bin's own menu used to restore an item (`fileops::recycle_bin`) | one at a time, so the undo history stays ordered |
 //! | `sta-clip` x1 (`clip_pool`) | the clipboard (`clipboard`) | must answer while a long file operation runs |
 //! | `sta-launch` x2 (`launch_pool`) | opening items (`launch`) | the Shell may show a dialog and block the thread until it is closed |
-//! | blocking threads (`blocking`) | state files, settings, applying the watch list, updates | disk and network waits, no COM |
+//! | blocking threads (`blocking`) | state files, settings, applying the watch list, updates, the yes / no message box (`msgbox::confirm`) | waits for the disk, the network or the user; no COM |
 //!
 //! The STA pool threads run no message loop: they block on their queue between jobs.
 

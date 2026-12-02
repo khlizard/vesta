@@ -54,6 +54,7 @@ export function RenameInput({ id, entry, part }: Props) {
       onBlur={() => finish(true, false)}
       onPointerDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
+      // Not to the list: its handler would stop the WebView's edit menu, which the root lets show here.
       onContextMenu={(e) => e.stopPropagation()}
     />
   );

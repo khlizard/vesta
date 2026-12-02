@@ -4,10 +4,9 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
-use windows::core::PCWSTR;
+use windows::Win32::UI::Shell::{FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
 
-use crate::com::wide;
+use crate::com::take_cotaskmem_string;
 
 /// The folders and files to open from command-line arguments (without the program name).
 /// Options (`-x`, `--x`: the installer passes some) are skipped; relative paths are taken
@@ -42,8 +41,18 @@ pub fn paths() -> Vec<String> {
     paths_from_args(std::env::args().skip(1), &cwd)
 }
 
+/// `var/` under the app's config folder (`%APPDATA%\<identifier>`, where Tauri's
+/// `app_config_dir` points), known before the app is built. None if Windows cannot tell.
+pub fn var_dir_for(identifier: &str) -> Option<PathBuf> {
+    // SAFETY: no input pointers; the returned string is freed by take_cotaskmem_string.
+    let p = unsafe { SHGetKnownFolderPath(&FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, None) }.ok()?;
+    let roaming = take_cotaskmem_string(p);
+    (!roaming.is_empty()).then(|| Path::new(&roaming).join(identifier).join("var"))
+}
+
 /// With `panic = "abort"` a panic ends the process at once. Leave a trace first: a line in
 /// `var/crash.log` and a message box, so the user (and a bug report) knows what happened.
+/// Installed before the window is made, so a panic while starting is recorded too.
 pub fn install_panic_hook(var_dir: PathBuf) {
     std::panic::set_hook(Box::new(move |info| {
         let text = format!("Vesta {}: {info}", env!("CARGO_PKG_VERSION"));
@@ -55,20 +64,21 @@ pub fn install_panic_hook(var_dir: PathBuf) {
                 .map_or(0, |d| d.as_secs());
             let _ = writeln!(f, "[{secs}] {text}");
         }
-        let body = wide(&format!(
+        crate::msgbox::error(&format!(
             "問題が起きたため Vesta を終了します。\n\n{text}\n\n記録: {}",
             log.display()
         ));
-        let title = wide("Vesta");
-        unsafe {
-            MessageBoxW(
-                None,
-                PCWSTR(body.as_ptr()),
-                PCWSTR(title.as_ptr()),
-                MB_OK | MB_ICONERROR,
-            );
-        }
     }));
+}
+
+/// The app could not start (the window or its WebView2 could not be made): record it, tell the
+/// user what to check, and end. A release build has no console, so nothing else would show.
+pub fn fatal(error: &str) -> ! {
+    crate::logfile::line(&format!("could not start: {error}"));
+    crate::msgbox::error(&format!(
+        "Vesta の画面を作れませんでした。\n\nMicrosoft Edge WebView2 ランタイムが入っているか確かめてください。\nhttps://go.microsoft.com/fwlink/p/?LinkId=2124703\n\n{error}"
+    ));
+    std::process::exit(1)
 }
 
 #[cfg(test)]
@@ -77,6 +87,13 @@ mod tests {
 
     fn run(args: &[&str]) -> Vec<String> {
         paths_from_args(args.iter().map(|s| s.to_string()), Path::new("C:\\work"))
+    }
+
+    #[test]
+    fn var_dir_is_under_roaming_app_data() {
+        let dir = var_dir_for("io.example.app").expect("roaming app data");
+        assert!(dir.is_absolute());
+        assert!(dir.ends_with("io.example.app\\var"));
     }
 
     #[test]
