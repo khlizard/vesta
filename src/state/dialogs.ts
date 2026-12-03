@@ -1,6 +1,7 @@
 // Opening and closing the modal dialogs. Spec: docs/spec/ui.md「モード」
 
 import { focusPane } from "./focus";
+import type { ExplorerTab } from "../api/types";
 import { getState, setState, type DialogKind } from "./store";
 
 const HISTORY_MAX = 20;
@@ -17,6 +18,11 @@ export function rememberLocation(text: string) {
 export function openDialog(kind: DialogKind, initial?: string) {
   const history = kind === "location" ? locationHistory : undefined;
   setState({ dialog: { kind, initial, history }, popup: null, menuBarHot: null });
+}
+
+/** Opens the dialog that picks the Explorer tabs to take in (Explorer.Import). */
+export function openExplorerDialog(explorer: ExplorerTab[]) {
+  setState({ dialog: { kind: "explorer", explorer }, popup: null, menuBarHot: null });
 }
 
 /** Closes the dialog. The focus, which its field had, goes back to the current pane. */

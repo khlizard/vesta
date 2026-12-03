@@ -2,7 +2,7 @@
 // files of this folder (loading.ts, navigation.ts, fileActions.ts, ...).
 
 import { create } from "zustand";
-import type { DiskFree, Entry, FolderInfo } from "../api/types";
+import type { DiskFree, Entry, ExplorerTab, FolderInfo } from "../api/types";
 import { DEFAULT_COLUMNS } from "../model/columns";
 import type { RenamePart } from "../model/fileOps";
 import { OPEN_GATE, type Gate } from "../model/gate";
@@ -128,13 +128,15 @@ export const DEFAULT_OPTIONS: Options = {
   StatusVisible: true,
 };
 
-export type DialogKind = "location" | "goLocation" | "newFile" | "pattern" | "about";
+export type DialogKind = "location" | "goLocation" | "newFile" | "pattern" | "explorer" | "about";
 
 export interface Dialog {
   kind: DialogKind;
   initial?: string;
   /** Earlier inputs to pick from (File.Open), newest first. */
   history?: string[];
+  /** The Explorer tabs to choose from (Explorer.Import). */
+  explorer?: ExplorerTab[];
 }
 
 export interface AppState {

@@ -13,7 +13,7 @@
 //! | `sta-icon` x4 (`icon_pool`) | icons and thumbnails (`icons`) | many and slow; must not hold up listings |
 //! | `sta-op` x1 (`op_pool`) | file operations and undo (`fileops`), including the Recycle Bin's own menu used to restore an item (`fileops::recycle_bin`) | one at a time, so the undo history stays ordered |
 //! | `sta-clip` x1 (`clip_pool`) | the clipboard (`clipboard`) | must answer while a long file operation runs |
-//! | `sta-launch` x2 (`launch_pool`) | opening items (`launch`) | the Shell may show a dialog and block the thread until it is closed |
+//! | `sta-launch` x2 (`launch_pool`) | opening items (`launch`); listing and closing Explorer's windows and tabs (`explorer`) | the Shell may show a dialog and block the thread until it is closed; Explorer is another process and may be slow to answer |
 //! | blocking threads (`blocking`) | state files, settings, applying the watch list, updates, the yes / no message box (`msgbox::confirm`) | waits for the disk, the network or the user; no COM |
 //!
 //! The STA pool threads run no message loop: they block on their queue between jobs.

@@ -10,16 +10,16 @@ import { useView } from "../presenters/view";
 import { dispatch } from "../root/dispatch";
 import "../styles/chrome.css";
 
-function Frame(props: { title: string; onOk?: () => void; children: ReactNode }) {
+function Frame(props: { title: string; onOk?: () => void; focusOk?: boolean; wide?: boolean; children: ReactNode }) {
   return (
     // Nothing behind the dialog is pressed through it.
     <div className="dlg-overlay" onMouseDown={(e) => e.stopPropagation()}>
-      <div className="dlg" role="dialog" aria-label={props.title}>
+      <div className={props.wide ? "dlg wide" : "dlg"} role="dialog" aria-label={props.title}>
         <div className="dlg-title">{props.title}</div>
         <div className="dlg-body">{props.children}</div>
         <div className="dlg-buttons">
           {props.onOk && (
-            <button type="button" className="dlg-btn default" onClick={props.onOk}>
+            <button type="button" className="dlg-btn default" onClick={props.onOk} autoFocus={props.focusOk}>
               OK
             </button>
           )}
@@ -84,6 +84,54 @@ function TextDialog({ vm }: { vm: Extract<DialogVM, { kind: "text" }> }) {
   );
 }
 
+function ExplorerDialog({ vm }: { vm: Extract<DialogVM, { kind: "explorer" }> }) {
+  // Which rows are checked is the dialog's own until it is confirmed. All are, at first.
+  const [checked, setChecked] = useState(() => vm.rows.map(() => true));
+  const boxes = useRef<(HTMLInputElement | null)[]>([]);
+  useEffect(() => boxes.current[0]?.focus(), []);
+
+  const confirm = () => dispatch({ type: "dialog.import", chosen: checked.flatMap((c, i) => (c ? [i] : [])) });
+  const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      confirm();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const now = boxes.current.findIndex((b) => b === document.activeElement);
+      const next = Math.min(vm.rows.length - 1, Math.max(0, now + (e.key === "ArrowDown" ? 1 : -1)));
+      boxes.current[next]?.focus();
+    }
+  };
+  return (
+    // With no folder to choose, OK (which Enter presses) has the focus.
+    <Frame title={vm.title} onOk={confirm} focusOk={vm.rows.length === 0} wide>
+      <div className="dlg-label">{vm.label}</div>
+      {vm.rows.length > 0 && (
+        <ul className="dlg-checklist" onKeyDown={onKeyDown}>
+          {vm.rows.map((r, i) => (
+            <li key={i} className={r.windowStart ? "window-start" : undefined}>
+              <label>
+                <input
+                  ref={(el) => {
+                    boxes.current[i] = el;
+                  }}
+                  type="checkbox"
+                  checked={checked[i]}
+                  onChange={() => setChecked((c) => c.map((v, j) => (j === i ? !v : v)))}
+                />
+                <span className="dlg-check-text">
+                  <div>{r.name}</div>
+                  {r.path && <div className="dlg-check-sub">{r.path}</div>}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Frame>
+  );
+}
+
 function AboutDialog({ vm }: { vm: Extract<DialogVM, { kind: "about" }> }) {
   return (
     <Frame title={vm.title}>
@@ -106,6 +154,8 @@ function AboutDialog({ vm }: { vm: Extract<DialogVM, { kind: "about" }> }) {
 export function Dialogs() {
   const vm = useView(dialogView);
   if (!vm) return null;
+  if (vm.kind === "about") return <AboutDialog vm={vm} />;
+  if (vm.kind === "explorer") return <ExplorerDialog vm={vm} />;
   // `key`: a dialog opened anew starts from its own initial text.
-  return vm.kind === "about" ? <AboutDialog vm={vm} /> : <TextDialog key={vm.title} vm={vm} />;
+  return <TextDialog key={vm.title} vm={vm} />;
 }

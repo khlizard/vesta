@@ -20,6 +20,7 @@ import { stepThumbnailSize } from "../model/thumbSize";
 import { createSuggester } from "../state/address";
 import { fitWidth } from "../state/columns";
 import { closeDialog, rememberLocation } from "../state/dialogs";
+import { importExplorer } from "../state/explorer";
 import { newItem, rename, selectedLocations } from "../state/fileActions";
 import { focusPane } from "../state/focus";
 import { clickLink, contextLink, hoverLink } from "../commands/links";
@@ -353,6 +354,12 @@ export function dispatch(e: UiEvent): void {
       } else if (kind === "pattern" && id) {
         selectPattern(id, e.text);
       }
+      return;
+    }
+    case "dialog.import": {
+      const tabs = s.dialog?.kind === "explorer" ? s.dialog.explorer : undefined;
+      closeDialog();
+      if (tabs) attempt(importExplorer(tabs, e.chosen));
       return;
     }
     case "dialog.close":

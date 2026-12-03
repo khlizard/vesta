@@ -130,6 +130,8 @@
   <menu text="ツール(_O)">
     <menu text="設定ファイルのフォルダ(_S)" navigate="VESTA\usr"/>
     <menu text="設定ファイルを読み直す(_R)" command="Option.Reload"/>
+    <menu/>
+    <menu text="Explorer の取り込み(_I)"    command="Explorer.Import"/>
   </menu>
 
   <menu text="オプション(_P)">

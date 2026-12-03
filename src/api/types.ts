@@ -13,6 +13,18 @@ export interface FolderInfo {
   syncRootPath: string | null;
 }
 
+/** A tab of an Explorer window (Explorer.Import). Every tab of one window has the same `hwnd`. */
+export interface ExplorerTab {
+  hwnd: number;
+  folder: FolderInfo;
+}
+
+/** An Explorer tab to close: closed only while that window still shows `location`. */
+export interface ExplorerTarget {
+  hwnd: number;
+  location: string;
+}
+
 export type SyncState = "pinned" | "available" | "onlineOnly";
 
 export interface Entry {

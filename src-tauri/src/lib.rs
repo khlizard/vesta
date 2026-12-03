@@ -7,6 +7,7 @@ mod context_menu;
 mod dataobject;
 mod dragdrop;
 mod droptarget;
+mod explorer;
 mod fileops;
 mod icons;
 mod launch;
@@ -26,7 +27,9 @@ mod window_state;
 
 use com::Hwnd;
 use tauri::{Emitter, Manager, WebviewWindow};
-use types::{ClipFiles, DiskFree, FileOp, FolderInfo, Listing, Modifiers, OpResult, Resolved};
+use types::{
+    ClipFiles, DiskFree, ExplorerTab, ExplorerTarget, FileOp, FolderInfo, Listing, Modifiers, OpResult, Resolved,
+};
 
 #[tauri::command]
 async fn list_folder(location: String, show_hidden: bool) -> Result<Listing, String> {
@@ -57,6 +60,18 @@ async fn disk_free(location: String) -> Result<Option<DiskFree>, String> {
 #[tauri::command]
 async fn watch_folders(app: tauri::AppHandle, locations: Vec<String>, fresh: bool) -> Result<(), String> {
     watcher::watch(app, locations, fresh).await
+}
+
+/// The tabs of the Explorer windows open now (Explorer.Import).
+#[tauri::command]
+async fn explorer_tabs() -> Result<Vec<ExplorerTab>, String> {
+    explorer::list().await
+}
+
+/// Closes the Explorer tabs taken in; how many stayed open.
+#[tauri::command]
+async fn close_explorer_tabs(targets: Vec<ExplorerTarget>) -> Result<usize, String> {
+    explorer::close(targets).await
 }
 
 #[tauri::command]
@@ -255,6 +270,8 @@ pub fn run() {
             disk_free,
             watch_folders,
             open_items,
+            explorer_tabs,
+            close_explorer_tabs,
             key_state,
             file_op,
             undo,

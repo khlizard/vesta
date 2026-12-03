@@ -16,6 +16,7 @@ vi.mock("../api/backend", () => ({
     startDrag: vi.fn(async () => {}),
     showContextMenu: vi.fn(async () => null),
     keyState: vi.fn(async () => ({ ctrl: false, shift: false, alt: false })),
+    closeExplorerTabs: vi.fn(async () => 0),
   },
 }));
 
@@ -192,6 +193,37 @@ describe("dialog", () => {
     keyDown(key("Alt", { altKey: true }));
     expect(keyUp("Alt")).toBe(false);
     dispatch({ type: "item", item: { command: "Current.Close" }, mods: none });
+    expect(tabIds()).toEqual(["a", "b"]);
+  });
+});
+
+describe("Explorer.Import dialog", () => {
+  const explorerTab = (hwnd: number, location: string) => ({
+    hwnd,
+    folder: { location, displayName: location, fsPath: location, parent: null, syncRoot: false, syncRootPath: null },
+  });
+  // Rows: new, other ("C:\a" is open in Vesta: a duplicate).
+  const tabs = [explorerTab(1, "C:\\a"), explorerTab(1, "C:\\new"), explorerTab(2, "C:\\other")];
+  beforeEach(() => setState({ dialog: { kind: "explorer", explorer: tabs } }));
+
+  it("adds the chosen folders beside what is shown, and closes their Explorer tabs and the duplicates", async () => {
+    dispatch({ type: "dialog.import", chosen: [0] });
+    expect(getState().dialog).toBeNull();
+    await vi.waitFor(() => expect(backend.closeExplorerTabs).toHaveBeenCalledTimes(1));
+    expect(backend.closeExplorerTabs).toHaveBeenCalledWith([
+      { hwnd: 1, location: "C:\\a" },
+      { hwnd: 1, location: "C:\\new" },
+    ]);
+    const after = getState().tabs;
+    expect(after.tabs.map((t) => t.location)).toEqual(["C:\\a", "C:\\b", "C:\\new"]);
+    expect(after.currentId).toBe("a");
+    expect(after.tabs.filter((t) => t.shown).map((t) => t.location)).toEqual(["C:\\a", "C:\\new"]);
+  });
+
+  it("with no row chosen, closes only the Explorer tabs open in Vesta", async () => {
+    dispatch({ type: "dialog.import", chosen: [] });
+    await vi.waitFor(() => expect(backend.closeExplorerTabs).toHaveBeenCalledTimes(1));
+    expect(backend.closeExplorerTabs).toHaveBeenCalledWith([{ hwnd: 1, location: "C:\\a" }]);
     expect(tabIds()).toEqual(["a", "b"]);
   });
 });

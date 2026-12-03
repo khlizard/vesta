@@ -37,7 +37,7 @@ describe("pruneItems", () => {
   });
 
   it("keeps sequences of known commands", () => {
-    expect(pruneItems([{ command: "Explorer.Import;Tab.Next" }])).toEqual([]);
+    expect(pruneItems([{ command: "Explorer.Clone;Tab.Next" }])).toEqual([]);
     expect(pruneItems([{ command: "Duplicate.Close;Tab.Next" }])).toHaveLength(1);
   });
 });

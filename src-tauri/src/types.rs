@@ -72,6 +72,23 @@ pub struct Listing {
     pub elapsed_ms: u64,
 }
 
+/// A tab of an Explorer window (Explorer.Import).
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplorerTab {
+    /// The Explorer window; every tab of one window has the same.
+    pub hwnd: isize,
+    pub folder: FolderInfo,
+}
+
+/// An Explorer tab to close: closed only while that window still shows `location`.
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ExplorerTarget {
+    pub hwnd: isize,
+    pub location: String,
+}
+
 /// Result of resolving a user-typed location.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]

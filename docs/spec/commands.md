@@ -147,6 +147,7 @@ X は、対象のタブの組。`Current`（current）、`All`（すべて）、
 
 | コマンド | 動作 |
 |---|---|
+| `Explorer.Import` | 開いている Explorer のフォルダを選んでタブに取り込み、その Explorer を閉じる（navigation.md「Explorer の取り込み」） |
 | `System.About` | バージョン情報 |
 | `System.Update` | ダウンロード済みの更新を入れて再起動する（Vesta だけ。更新が無いときは押せない） |
 

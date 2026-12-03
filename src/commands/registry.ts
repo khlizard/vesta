@@ -17,6 +17,7 @@ import { setFontSize, setOption } from "../state/options";
 import { reloadUiConfig } from "../state/uiConfig";
 import { closeWindow } from "../state/startup";
 import { restartForUpdate } from "../state/update";
+import { startExplorerImport } from "../state/explorer";
 
 export interface CommandContext {
   mods: Mods;
@@ -298,6 +299,9 @@ const COMMANDS: Record<string, CommandDef> = {
   "Option.FontSize.16": fontSizeCmd(16),
   "Option.TwoRows": toggleOption("TwoRows"),
   "Option.Reload": { run: () => reloadUiConfig(isKnownCommand) },
+
+  // ツール
+  "Explorer.Import": { run: () => startExplorerImport(), exclusive: true },
 
   // ヘルプ
   "System.About": { run: () => openDialog("about") },

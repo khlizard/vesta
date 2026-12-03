@@ -2,6 +2,7 @@
 // around a drop target.
 
 import type { MenuItem } from "../config/types";
+import { importChoices } from "../model/explorerImport";
 import { menuBarIndex, type PopupRequest } from "../state/popup";
 import type { Dialog, Frame } from "../state/store";
 import { itemLabel, type ItemLabel } from "./items";
@@ -48,8 +49,24 @@ export const popupView = presenter(
   (popup): PopupRequest | null => popup,
 );
 
+export interface ExplorerRowVM {
+  name: string;
+  /** The file system path, or "" for places that have none. */
+  path: string;
+  /** A line above the row: the first row of the next Explorer window. */
+  windowStart: boolean;
+}
+
 export type DialogVM =
   | { kind: "about"; title: string; version: string }
+  | {
+      kind: "explorer";
+      title: string;
+      /** The text above the list, with the number of duplicates. */
+      label: string;
+      /** The folders that would become new tabs; none when every Explorer tab is a duplicate. */
+      rows: ExplorerRowVM[];
+    }
   | {
       kind: "text";
       title: string;
@@ -61,7 +78,7 @@ export type DialogVM =
       history: string[];
     };
 
-const TEXT_DIALOGS: Record<Exclude<Dialog["kind"], "about">, { title: string; label: string }> = {
+const TEXT_DIALOGS: Record<Exclude<Dialog["kind"], "about" | "explorer">, { title: string; label: string }> = {
   location: { title: "開く", label: "開く場所:" },
   goLocation: { title: "場所を指定", label: "移動する場所:" },
   newFile: { title: "新規作成", label: "名前（拡張子がなければフォルダ）:" },
@@ -69,10 +86,26 @@ const TEXT_DIALOGS: Record<Exclude<Dialog["kind"], "about">, { title: string; la
 };
 
 export const dialogView = presenter(
-  (s) => [s.app.dialog, s.app.appVersion] as const,
-  (dialog, version): DialogVM | null => {
+  (s) => [s.app.dialog, s.app.appVersion, s.app.tabs.tabs] as const,
+  (dialog, version, tabs): DialogVM | null => {
     if (!dialog) return null;
     if (dialog.kind === "about") return { kind: "about", title: "バージョン情報", version };
+    if (dialog.kind === "explorer") {
+      const { rows, duplicates } = importChoices(
+        dialog.explorer ?? [],
+        tabs.map((t) => t.location),
+      );
+      const dups = duplicates > 0 ? `（重複フォルダ ${duplicates} 件）` : "";
+      return {
+        kind: "explorer",
+        title: "Explorer の取り込み",
+        label:
+          rows.length > 0
+            ? `取り込むフォルダ${dups}。取り込んだ Explorer のタブは閉じます:`
+            : `新しく取り込むフォルダはありません${dups}。OK で重複の Explorer のタブを閉じます`,
+        rows: rows.map((r) => ({ name: r.name, path: r.path ?? "", windowStart: r.windowStart })),
+      };
+    }
     const initial = dialog.initial ?? "";
     // A new file's name is selected without its extension, ready to be typed over.
     const dot = dialog.kind === "newFile" ? initial.lastIndexOf(".") : -1;

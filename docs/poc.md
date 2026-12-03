@@ -20,6 +20,18 @@
 - **260 文字を超えるパス**（327 文字のフォルダ。`cargo test long_paths_probe -- --ignored --nocapture`）：一覧、コピー、名前の変更とその取り消しはできた。シェルは作った項目のパスを短い名前（`とても~1`）で返す。ごみ箱へ送る操作は「指定されたファイルが見つかりません」で失敗し、新規作成は中止になった。マニフェストの `longPathAware` は付けていない
 - **並び順**：`Intl.Collator("ja", { numeric: true })` は、全角の数字も数として比べる
 
+## Explorer のタブを閉じる（2026-12-03、Windows 11）
+
+`Explorer.Import` のために、Explorer のタブを 1 つずつ閉じる方法を試した。
+
+- `IShellWindows` は、Explorer のタブを 1 つずつ別の項目として返す。同じウィンドウのタブは `IWebBrowser2::HWND` が同じ（ウィンドウ `CabinetWClass` のハンドル）。各タブの場所は `IShellBrowser::QueryActiveShellView` → `IFolderView::GetFolder(IPersistFolder2)` → `GetCurFolder` で取れる（ホームも `::{F874310E-...}` として取れる）
+- `IWebBrowser2::Quit`：成功を返すが、タブもウィンドウも閉じない
+- タブごとの子ウィンドウ（`ShellTabWindowClass`。`IShellBrowser::GetWindow` で取れる）に `WM_CLOSE`：何も起きない
+- `Navigate2` の `navOpenInNewTab`（0x800）：新しいタブにならず、その場で移動する
+- **UI Automation**：ウィンドウの中のタブ（`TabItem`、クラス `ListViewItem`）の子に「タブを閉じる」ボタン（`AutomationId=CloseButton`）があり、`Invoke` でそのタブだけが閉じる。ホームの「最近使用した項目」なども `TabItem` だが、このボタンが無いので見分けられる
+- ウィンドウのタブを全部閉じるなら、ウィンドウに `WM_CLOSE` で閉じる（Avesta と同じ）
+- 採用：全部ならウィンドウに `WM_CLOSE`、一部なら UI Automation でボタンを押す。UI Automation のタブと `IShellWindows` の項目を結ぶのは名前（`IWebBrowser2::LocationName`）だけなので、残すタブと同じ名前のタブは閉じない（`src-tauri/src/explorer.rs`）
+
 ## 当初の想定から変えたこと
 
 - **外へのドラッグ**：`drag` crate はやめた。効果をコピーか移動の一方しか指定できず、古い `windows` 0.58 も一緒に入るため。代わりに `SHDoDragDrop` で COPY | MOVE | LINK を渡し、ドロップ先に決めさせる。

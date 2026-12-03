@@ -4,6 +4,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   ClipFiles,
   DiskFree,
+  ExplorerTab,
+  ExplorerTarget,
   FileOp,
   FolderInfo,
   Listing,
@@ -24,6 +26,10 @@ export const backend = {
   watchFolders: (locations: string[], fresh = false) => invoke<void>("watch_folders", { locations, fresh }),
   openItems: (locations: string[], verb?: string, args?: string, cwd?: string) =>
     invoke<void>("open_items", { locations, verb, args, cwd }),
+  /** The tabs of the Explorer windows open now, window by window (Explorer.Import). */
+  explorerTabs: () => invoke<ExplorerTab[]>("explorer_tabs"),
+  /** Closes the Explorer tabs taken in; how many stayed open. */
+  closeExplorerTabs: (targets: ExplorerTarget[]) => invoke<number>("close_explorer_tabs", { targets }),
   keyState: () => invoke<Modifiers>("key_state"),
   fileOp: (op: FileOp) => invoke<OpResult>("file_op", { op }),
   undo: () => invoke<string | null>("undo"),

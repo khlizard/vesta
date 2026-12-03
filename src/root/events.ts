@@ -120,4 +120,6 @@ export type UiEvent =
 
   // ---------------------------------------------------------------- dialogs
   | { type: "dialog.confirm"; text: string; mods: Mods }
+  /** Explorer.Import's dialog was confirmed with the rows `chosen` (indexes) checked. */
+  | { type: "dialog.import"; chosen: number[] }
   | { type: "dialog.close" };

@@ -48,6 +48,22 @@ async function openInTab(folder: FolderInfo, action: Action) {
 }
 
 /**
+ * Opens each of `folders` in a new tab with Append: what is shown stays, the new tabs join it on
+ * the right (Explorer.Import). No tab already open is looked for: the caller has left those out.
+ */
+export async function openNewTabs(folders: FolderInfo[]) {
+  const loads = folders.map((folder) => {
+    const tab = makeTab(folder);
+    setState((s) => ({
+      tabs: T.addTab(s.tabs, tab, "append", s.options.Insert),
+      panes: { ...s.panes, [tab.id]: emptyPane(getViewFor(folder.location)) },
+    }));
+    return loadInto(tab.id, folder.location);
+  });
+  await Promise.all(loads);
+}
+
+/**
  * Opens what the user typed or a settings file names: a file is run, a folder is opened. With
  * `paneId` the folder opens from that pane (address bar, Current.Go.Location); without, from
  * outside every pane (link bar, File.Open, MRU, command line). False when it could not be opened;

@@ -24,6 +24,7 @@
   <bind modifier="A"   key="D" command="Address.Focus"/>
   <bind modifier="C"   key="L" command="Address.Focus"/>
   <bind modifier="C"   key="O" command="File.Open"/>
+  <bind modifier="CS"  key="O" command="Explorer.Import"/>
 
   <!-- タブ -->
   <bind modifier="C"   key="W" command="Current.Close"/>

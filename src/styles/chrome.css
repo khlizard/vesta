@@ -337,6 +337,9 @@ button {
   border: 1px solid #707070;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
+.dlg.wide {
+  width: 600px;
+}
 .dlg-title {
   padding: 6px 10px;
   background: var(--window);
@@ -374,6 +377,44 @@ button {
 }
 .dlg-history li:hover {
   background: var(--hover);
+}
+.dlg-checklist {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 50vh;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  background: var(--window);
+}
+.dlg-checklist li {
+  padding: 3px 6px;
+}
+.dlg-checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.dlg-checklist li.window-start {
+  border-top: 1px solid var(--line);
+}
+.dlg-checklist li:hover {
+  background: var(--hover);
+}
+.dlg-checklist input {
+  margin: 2px 0 0;
+}
+.dlg-check-text {
+  min-width: 0;
+  flex: 1;
+}
+.dlg-check-text > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dlg-check-sub {
+  color: var(--text-dim);
 }
 .dlg-buttons {
   display: flex;
