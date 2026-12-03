@@ -106,6 +106,15 @@ pub struct DiskFree {
     pub total: u64,
 }
 
+/// What the window shows about the app itself.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AppInfo {
+    pub version: String,
+    /// Updates come from the developer's Dropbox folder (`dev-feed` builds).
+    pub dev_feed: bool,
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Modifiers {

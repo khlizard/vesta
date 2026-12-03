@@ -14,6 +14,10 @@
 - 設定ファイルは Avesta と同じ XML 書式（`docs/spec/config.md`）
 - コマンド名は Avesta と同じ（`Current.Go.Up` など）。メニュー、ツールバー、キー操作はすべて `src/commands/` のコマンドを通す
 
+## 使うスキル
+
+- Rust と Tauri の設定は `tauri-app`、WebView の中は `webview2-app` スキルに従う。作業を始める前に両方を読み込む
+
 ## 構成
 
 | パス | 中身 |
@@ -32,7 +36,8 @@
 |---|---|
 | 開発用に起動 | `npm run tauri dev` |
 | 配布物を作る（Velopack、公開しない） | `./scripts/release.ps1 -NoUpload` |
-| インストール済みの Vesta を上書き（手元で確認） | `./scripts/install-local.ps1` |
+| 自宅・会社の PC へ届ける（Dropbox 経由、Release なし） | `./scripts/dist-dev.ps1`（この PC にも入れる） |
+| インストール済みの Vesta を上書き（この PC だけ） | `./scripts/install-local.ps1` |
 | リリース | `v{版}` タグを push（`.github/workflows/release.yml`）。手元からは `./scripts/release.ps1` |
 | 整形 | `npm run format`（確認だけなら `npm run format:check`）。Rust は `src-tauri` の中で `cargo fmt` |
 | 型チェック | `npm run typecheck` |
@@ -42,7 +47,7 @@
 | Rust の lint | `src-tauri` の中で `cargo clippy --all-targets -- -D warnings` |
 
 - cargo は `src-tauri` の中で実行する。`src-tauri/.cargo/config.toml`（ビルド出力の場所を変える設定。git 管理外）は、そこで実行したときだけ読まれる
-- インストール済みの Vesta で確かめたいときは `./scripts/install-local.ps1`（リリース版をビルドして、インストール先の exe を上書きする）
+- インストール済みの Vesta で確かめたいときは `./scripts/dist-dev.ps1`（ビルドして Dropbox の `.vesta\releases` に置き、この PC に入れる。ほかの PC は同期で届いた版に自分で更新する）。この PC だけなら `./scripts/install-local.ps1`（インストール先の exe を上書きする）。どちらも `dev-feed` の feature 付きで、公開版には使わない
 - `npm run tauri dev` で起動したままソースを書き換えると、ホットリロードで状態が食い違うことがある。おかしいときは起動し直す
 
 ## 書き方

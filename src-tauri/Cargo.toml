@@ -16,6 +16,11 @@ rust-version = "1.88"
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "vesta_lib"
 
+[features]
+# Updates come from the Dropbox folder <Dropbox>\.vesta\releases instead of GitHub Releases
+# (scripts/dist-dev.ps1, docs/spec/update.md「開発用の更新元」). Never in a public release.
+dev-feed = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

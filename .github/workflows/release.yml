@@ -39,8 +39,9 @@ jobs:
         with:
           dotnet-version: 9.0.x
 
+      # The version pinned in dotnet-tools.json (scripts/vpk.ps1 runs it).
       - name: Install vpk
-        run: dotnet tool install -g vpk --version 1.2.161
+        run: dotnet tool restore
 
       - name: Install dependencies
         run: npm ci

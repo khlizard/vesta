@@ -8,27 +8,37 @@ import { flushState } from "./session";
 import { mayClose } from "./exclusive";
 import { getState, setState } from "./store";
 
-const FIRST_CHECK_MS = 5_000;
-const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
+/** When to check: GitHub Releases, or the Dropbox folder of a development build (only read from disk). */
+const SCHEDULE = {
+  release: { first: 5_000, every: 6 * 60 * 60 * 1000 },
+  devFeed: { first: 20_000, every: 10 * 60 * 1000 },
+};
 
 let started = false;
+/** The last failure written to the log: the same one is not written again at every check. */
+let lastError = "";
 
 async function check() {
   if (getState().updateReady) return;
-  // Offline, rate-limited, not installed by Velopack...: stay quiet and try again next time.
+  // Offline, rate-limited, not installed by Velopack, the Dropbox folder not synced yet...:
+  // stay quiet and try again next time.
   const version = await backend.updateCheck().catch((e) => {
-    logLine("update check", e);
+    const text = errorText(e);
+    if (text !== lastError) logLine("update check", e);
+    lastError = text;
     return null;
   });
   if (version) setState({ updateReady: version });
 }
 
 /** Checks shortly after startup and then periodically; a downloaded update shows in the status bar. */
-export function startUpdateChecks() {
+export async function startUpdateChecks() {
   if (started) return;
   started = true;
-  setTimeout(() => void check(), FIRST_CHECK_MS);
-  setInterval(() => void check(), CHECK_EVERY_MS);
+  const info = await backend.appInfo().catch(() => null);
+  const when = info?.devFeed ? SCHEDULE.devFeed : SCHEDULE.release;
+  setTimeout(() => void check(), when.first);
+  setInterval(() => void check(), when.every);
 }
 
 /** `System.Update`: saves tabs and settings, then applies the update and restarts. */

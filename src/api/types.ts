@@ -2,6 +2,12 @@
 
 import type { UiConfig } from "../config/types";
 
+/** The app's version, and whether its updates come from the developer's Dropbox folder. */
+export interface AppInfo {
+  version: string;
+  devFeed: boolean;
+}
+
 export interface FolderInfo {
   /** File system path, Shell parsing name (`::{GUID}`, `\\server`) or `DESKTOP` (namespace root). */
   location: string;

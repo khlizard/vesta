@@ -28,8 +28,25 @@ mod window_state;
 use com::Hwnd;
 use tauri::{Emitter, Manager, WebviewWindow};
 use types::{
-    ClipFiles, DiskFree, ExplorerTab, ExplorerTarget, FileOp, FolderInfo, Listing, Modifiers, OpResult, Resolved,
+    AppInfo, ClipFiles, DiskFree, ExplorerTab, ExplorerTarget, FileOp, FolderInfo, Listing, Modifiers, OpResult,
+    Resolved,
 };
+
+/// The version shown and logged. `scripts/dist-dev.ps1` builds with the version of its package
+/// (`0.1.2-dev.<UTC time>`) in `VESTA_PACK_VERSION`; other builds use the one in Cargo.toml.
+pub const VERSION: &str = match option_env!("VESTA_PACK_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
+/// The version, and whether updates come from the Dropbox folder (docs/spec/update.md).
+#[tauri::command]
+fn app_info() -> AppInfo {
+    AppInfo {
+        version: VERSION.to_string(),
+        dev_feed: update::DEV_FEED,
+    }
+}
 
 #[tauri::command]
 async fn list_folder(location: String, show_hidden: bool) -> Result<Listing, String> {
@@ -208,7 +225,7 @@ fn window_placement(window: WebviewWindow) -> Result<window_state::Placement, St
     window_state::placement(&window)
 }
 
-/// Checks GitHub Releases and downloads a newer version; the version ready to apply, or null.
+/// Checks for a newer version (GitHub Releases, or the Dropbox folder) and downloads it; the version ready to apply, or null.
 #[tauri::command]
 async fn update_check() -> Result<Option<String>, String> {
     com::blocking(update::check_and_download).await?
@@ -288,6 +305,7 @@ pub fn run() {
             keep_bad_state,
             log_line,
             get_ui_config,
+            app_info,
             update_check,
             update_restart,
             window_placement,

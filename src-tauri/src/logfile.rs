@@ -27,7 +27,7 @@ pub fn line(text: &str) {
             .map_or(0, |d| d.as_secs());
         let _ = append(
             &dir.join(FILE_NAME),
-            &format!("[{secs}] Vesta {}: {text}", env!("CARGO_PKG_VERSION")),
+            &format!("[{secs}] Vesta {}: {text}", crate::VERSION),
             MAX_BYTES,
         );
     }

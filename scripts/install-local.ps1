@@ -4,11 +4,13 @@
   environment. Spec: docs/spec/update.md「手元の確認用の上書き」
 
 .DESCRIPTION
-  1. scripts/build-exe.ps1 (npm run tauri build -- --no-bundle, without the user name in the exe)
-  2. Closes Vesta if it runs from %LocalAppData%\Vesta (the window is closed normally, so tabs and
-     settings are saved; forced after 10 seconds). A `tauri dev` instance is left alone.
+  1. scripts/build-exe.ps1 -Features dev-feed (npm run tauri build -- --no-bundle, without the
+     user name in the exe). dev-feed: this PC keeps taking updates from the Dropbox folder that
+     dist-dev.ps1 fills.
+  2. Closes Vesta if it runs from %LocalAppData%\Vesta (scripts/close-vesta.ps1)
   3. Copies the exe over %LocalAppData%\Vesta\current\vesta.exe
-  No Velopack package is made and the version is not changed.
+  No Velopack package is made and the version is not changed. To bring a change to the other
+  PCs as well, use scripts/dist-dev.ps1 instead.
 
 .EXAMPLE
   ./scripts/install-local.ps1
@@ -25,28 +27,15 @@ $InstallDir = Join-Path $env:LOCALAPPDATA "Vesta"
 $Installed = Join-Path $InstallDir "current\vesta.exe"
 
 if (-not (Test-Path $Installed)) {
-  throw "Vesta is not installed ($Installed). Install it once with Vesta-win-Setup.exe (scripts/release.ps1 -NoUpload)."
+  throw "Vesta is not installed ($Installed). Install it once with scripts/dist-dev.ps1."
 }
 
 Push-Location $Root
 try {
   # Builds without the Windows user name in the exe (see build-exe.ps1).
-  $exe = & (Join-Path $PSScriptRoot "build-exe.ps1")
+  $exe = & (Join-Path $PSScriptRoot "build-exe.ps1") -Features dev-feed
 
-  # ---- close the installed Vesta (only the one running from the install folder)
-  $running = @(Get-Process vesta -ErrorAction SilentlyContinue |
-      Where-Object { $_.Path -and $_.Path.StartsWith($InstallDir, [StringComparison]::OrdinalIgnoreCase) })
-  foreach ($p in $running) {
-    Write-Host "Closing Vesta (pid $($p.Id))"
-    [void]$p.CloseMainWindow()
-  }
-  foreach ($p in $running) {
-    if (-not $p.WaitForExit(10000)) {
-      Write-Warning "Vesta (pid $($p.Id)) did not close; stopping it"
-      Stop-Process -Id $p.Id -Force
-      $p.WaitForExit(5000) | Out-Null
-    }
-  }
+  & (Join-Path $PSScriptRoot "close-vesta.ps1")
 
   Copy-Item $exe $Installed -Force
   $info = Get-Item $Installed

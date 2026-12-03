@@ -2,6 +2,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  AppInfo,
   ClipFiles,
   DiskFree,
   ExplorerTab,
@@ -62,6 +63,8 @@ export const backend = {
   expandEnv: (text: string) => invoke<string>("expand_env", { text }),
   /** Position, size and maximized state of the window, for session.json. */
   windowPlacement: () => invoke<WindowPlacement>("window_placement"),
+  /** The version (a development build's has `-dev.`) and where updates come from. */
+  appInfo: () => invoke<AppInfo>("app_info"),
   /** Checks for and downloads an update; the version ready to apply, or null (docs/spec/update.md). */
   updateCheck: () => invoke<string | null>("update_check"),
   /** Applies the downloaded update and restarts the app. */

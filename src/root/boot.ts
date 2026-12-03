@@ -1,7 +1,7 @@
 // Starting the app: the window's input, the settings, the session, and what keeps running after.
 
-import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { backend } from "../api/backend";
 import { loadKeyboardLayout } from "../commands/keys";
 import { isKnownCommand } from "../commands/registry";
 import { useConfig } from "../config/store";
@@ -50,7 +50,7 @@ export function boot(): () => void {
     if (now.link !== before.link) void resolveLinks();
   });
   void step("keyboard layout", loadKeyboardLayout)();
-  void step("version", async () => setState({ appVersion: await getVersion() }))();
+  void step("version", async () => setState({ appVersion: (await backend.appInfo()).version }))();
   void step("drops", listenToDrops)();
   void step("options", loadOptions)()
     .then(step("settings", () => loadUiConfig(isKnownCommand)))

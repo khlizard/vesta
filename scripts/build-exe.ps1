@@ -10,7 +10,12 @@
   fails if "Users\<name>" is still found in the exe.
 
   The first build after this script changes rebuilds everything (the compiler flags changed).
+
+  -Features: cargo features to build with (dist-dev.ps1 passes dev-feed). The version shown by
+  the app can be set with the VESTA_PACK_VERSION environment variable (src-tauri/src/lib.rs).
 #>
+param([string]$Features = "")
+
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
@@ -39,7 +44,9 @@ $oldFlags = $env:CARGO_ENCODED_RUSTFLAGS
 $env:CARGO_ENCODED_RUSTFLAGS = $flags -join [char]0x1f
 Push-Location $Root
 try {
-  npm run tauri build -- --no-bundle | Out-Host
+  $tauriArgs = @("--no-bundle")
+  if ($Features) { $tauriArgs += @("--features", $Features) }
+  npm run tauri build -- @tauriArgs | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "tauri build failed (exit code $LASTEXITCODE)" }
 } finally {
   Pop-Location

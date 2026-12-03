@@ -10,7 +10,7 @@
   4. vpk upload github                   (creates the release v<version>)
   The "## <version>" section of CHANGELOG.md becomes the release notes (in the package and on GitHub).
 
-  Needs: Node, Rust, the vpk tool (dotnet tool install -g vpk --version 1.2.161).
+  Needs: Node, Rust, .NET (vpk is the version pinned in dotnet-tools.json; scripts/vpk.ps1 runs it).
   GITHUB_TOKEN (or -Token) must be able to write repository contents. Not needed with -NoUpload.
 
 .EXAMPLE
@@ -28,6 +28,7 @@ Set-StrictMode -Version Latest
 
 $RepoUrl = "https://github.com/khlizard/vesta"   # same as REPO_URL in src-tauri/src/update.rs
 $PackId = "Vesta"
+$Vpk = Join-Path $PSScriptRoot "vpk.ps1"
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $Out = Join-Path $Root "build/velopack"
 $Publish = Join-Path $Out "publish"
@@ -96,13 +97,13 @@ try {
 
   # ---- previous release (for delta updates); none yet is fine
   if ($Token) {
-    vpk download github --repoUrl $RepoUrl --token $Token -o $Releases
+    & $Vpk download github --repoUrl $RepoUrl --token $Token -o $Releases
     if ($LASTEXITCODE -ne 0) { Write-Warning "No previous release downloaded; only a full package will be made" }
   }
 
   # ---- pack
   Invoke-Native "vpk pack" {
-    vpk pack -u $PackId -v $version -p $Publish -e vesta.exe -o $Releases -r win-x64 `
+    & $Vpk pack -u $PackId -v $version -p $Publish -e vesta.exe -o $Releases -r win-x64 `
       --packTitle Vesta --packAuthors khlizard `
       -i (Join-Path $Root "src-tauri/icons/icon.ico") `
       --framework webview2 --releaseNotes $NotesFile
@@ -113,7 +114,7 @@ try {
     Write-Host "Packed into $Releases (not uploaded)"
   } else {
     Invoke-Native "vpk upload" {
-      vpk upload github --repoUrl $RepoUrl --token $Token -o $Releases `
+      & $Vpk upload github --repoUrl $RepoUrl --token $Token -o $Releases `
         --publish --releaseName "Vesta $version" --tag "v$version"
     }
     Set-ReleaseBody ($RepoUrl -replace "^https://github.com/", "") "v$version" $notes $Token

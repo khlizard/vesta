@@ -55,7 +55,7 @@ pub fn var_dir_for(identifier: &str) -> Option<PathBuf> {
 /// Installed before the window is made, so a panic while starting is recorded too.
 pub fn install_panic_hook(var_dir: PathBuf) {
     std::panic::set_hook(Box::new(move |info| {
-        let text = format!("Vesta {}: {info}", env!("CARGO_PKG_VERSION"));
+        let text = format!("Vesta {}: {info}", crate::VERSION);
         let _ = std::fs::create_dir_all(&var_dir);
         let log = var_dir.join("crash.log");
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&log) {
